@@ -1,20 +1,22 @@
+
+const protect = require("../middleware/authMiddleware");
+const admin = require("../middleware/adminMiddleware");
 const express = require("express");
 const router = express.Router();
 
 const Product = require("../models/Product");
 
-// GET all products
+// GET all products (Public)
 router.get("/", async (req, res) => {
   try {
     const products = await Product.find();
-
     res.status(200).json(products);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 });
 
-// GET product by ID
+// GET product by ID (Public)
 router.get("/:id", async (req, res) => {
   try {
     const product = await Product.findById(req.params.id);
@@ -31,10 +33,16 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-// ADD product
+// Protect all routes below this point
+router.use(protect, admin);
+
+// ADD product (Admin only)
 router.post("/", async (req, res) => {
   try {
-    const product = await Product.create(req.body);
+    const product = await Product.create({
+      ...req.body,
+      user: req.user._id,
+    });
 
     res.status(201).json(product);
   } catch (error) {
@@ -42,16 +50,15 @@ router.post("/", async (req, res) => {
   }
 });
 
-// UPDATE product
+// UPDATE product (Admin only)
 router.put("/:id", async (req, res) => {
   try {
+    const { user, ...updateData } = req.body;
+
     const product = await Product.findByIdAndUpdate(
       req.params.id,
-      req.body,
-      {
-        new: true,
-        runValidators: true,
-      }
+      updateData,
+      { new: true, runValidators: true }
     );
 
     if (!product) {
@@ -66,7 +73,7 @@ router.put("/:id", async (req, res) => {
   }
 });
 
-// DELETE product
+// DELETE product (Admin only)
 router.delete("/:id", async (req, res) => {
   try {
     const product = await Product.findByIdAndDelete(req.params.id);
@@ -81,7 +88,7 @@ router.delete("/:id", async (req, res) => {
       message: "Product deleted successfully",
     });
   } catch (error) {
-    res.status(400).json({ message: "Invalid product ID" });
+    res.status(400).json({ message: error.message });
   }
 });
 
