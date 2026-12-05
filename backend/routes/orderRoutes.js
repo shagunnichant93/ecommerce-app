@@ -163,6 +163,7 @@ router.get("/admin/all", admin, async (req, res) => {
 });
 
 // UPDATE ORDER STATUS — ADMIN ONLY
+
 router.patch("/:id/status", admin, async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -189,75 +190,124 @@ router.patch("/:id/status", admin, async (req, res) => {
 
     let order;
 
+    // CANCEL ORDER USING A MONGODB TRANSACTION
     if (status === "Cancelled") {
-      // Only one request can successfully cancel the order.
-      order = await Order.findOneAndUpdate(
-        {
-          _id: req.params.id,
-          status: { $ne: "Cancelled" },
-        },
-        {
-          $set: { status: "Cancelled" },
-        },
-        {
-          new: true,
-          runValidators: true,
-        }
-      );
+      const session = await mongoose.startSession();
 
-      if (!order) {
-        order = await Order.findById(req.params.id);
+      let outcome = "updated";
 
-        if (!order) {
-          return res.status(404).json({
-            message: "Order not found",
-          });
-        }
+      try {
+        await session.withTransaction(async () => {
+          // Reset these values if the transaction is retried.
+          order = null;
+          outcome = "updated";
 
-        return res.status(200).json({
-          message: "Order was already cancelled",
-          order,
+          // Only one cancellation can change the order status.
+          const cancelledOrder = await Order.findOneAndUpdate(
+            {
+              _id: req.params.id,
+              status: { $ne: "Cancelled" },
+            },
+            {
+              $set: { status: "Cancelled" },
+            },
+            {
+              new: true,
+              runValidators: true,
+              session,
+            }
+          );
+
+          // Check whether the order was already cancelled.
+          if (!cancelledOrder) {
+            const existingOrder = await Order.findById(
+              req.params.id
+            ).session(session);
+
+            if (!existingOrder) {
+              outcome = "notFound";
+              return;
+            }
+
+            order = existingOrder;
+            outcome = "alreadyCancelled";
+            return;
+          }
+
+          order = cancelledOrder;
+
+          // Restore every product's stock inside this transaction.
+          for (const item of order.items) {
+            const stockResult = await Product.updateOne(
+              {
+                _id: item.product,
+              },
+              {
+                $inc: {
+                  stock: item.quantity,
+                },
+              },
+              {
+                session,
+              }
+            );
+
+            if (stockResult.matchedCount !== 1) {
+              throw new Error(
+                `Could not restore stock for product ${item.product}`
+              );
+            }
+          }
+        });
+      } finally {
+        await session.endSession();
+      }
+
+      if (outcome === "notFound") {
+        return res.status(404).json({
+          message: "Order not found",
         });
       }
 
-      // Restore stock exactly once after successful cancellation.
-      for (const item of order.items) {
-        await Product.findByIdAndUpdate(item.product, {
-          $inc: { stock: item.quantity },
+      await order.populate("user", "name email");
+      await order.populate("items.product");
+
+      return res.status(200).json({
+        message:
+          outcome === "alreadyCancelled"
+            ? "Order was already cancelled. Stock was not restored again."
+            : "Order cancelled and stock restored successfully.",
+        order,
+      });
+    }
+
+    // UPDATE OTHER STATUSES
+    order = await Order.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        status: { $ne: "Cancelled" },
+      },
+      {
+        $set: { status },
+      },
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
+
+    if (!order) {
+      const existingOrder = await Order.findById(req.params.id);
+
+      if (!existingOrder) {
+        return res.status(404).json({
+          message: "Order not found",
         });
       }
 
-    } else {
-      // Do not allow a cancelled order to become active again.
-      order = await Order.findOneAndUpdate(
-        {
-          _id: req.params.id,
-          status: { $ne: "Cancelled" },
-        },
-        {
-          $set: { status },
-        },
-        {
-          new: true,
-          runValidators: true,
-        }
-      );
-
-      if (!order) {
-        const existingOrder = await Order.findById(
-          req.params.id
-        );
-
-        if (!existingOrder) {
-          return res.status(404).json({
-            message: "Order not found",
-          });
-        }
-
-        return res.status(400).json({
-          message: "A cancelled order cannot be changed",
-        });
-      }
+      return res.status(400).json({
+        message: "A cancelled order cannot be changed",
+      });
     }
 
     await order.populate("user", "name email");
@@ -269,11 +319,14 @@ router.patch("/:id/status", admin, async (req, res) => {
     });
 
   } catch (error) {
+    console.error("Order status update error:", error);
+
     return res.status(500).json({
       message: error.message || "Failed to update order status",
     });
   }
 });
+
 
 // GET ONE ORDER — OWNER OR ADMIN
 router.get("/:id", async (req, res) => {
