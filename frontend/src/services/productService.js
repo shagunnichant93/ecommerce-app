@@ -1,7 +1,7 @@
-
-const API_URL = "http://localhost:5000/api/products";
-const AUTH_URL = "http://localhost:5000/api/auth";
-const ORDER_URL = "http://localhost:5000/api/orders";
+const BASE = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API_URL = `${BASE}/api/products`;
+const AUTH_URL = `${BASE}/api/auth`;
+const ORDER_URL = `${BASE}/api/orders`;
 
 // Get authentication headers
 const getAuthHeaders = () => {
