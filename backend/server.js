@@ -36,7 +36,7 @@ const startServer = async () => {
   try {
     await connectDB();
 
-    await seedProducts();
+    try { await seedProducts(); } catch (e) { console.log("Seeding skipped:", e.message); }
 
     const PORT = process.env.PORT || 5000;
 

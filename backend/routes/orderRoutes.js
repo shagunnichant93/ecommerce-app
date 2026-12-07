@@ -11,6 +11,15 @@ const admin = require("../middleware/adminMiddleware");
 
 router.use(protect);
 
+// Allowed order status transitions
+const allowedTransitions = {
+  Pending: ["Processing", "Cancelled"],
+  Processing: ["Shipped", "Cancelled"],
+  Shipped: ["Delivered"],
+  Delivered: [],
+  Cancelled: [],
+};
+
 // CREATE ORDER — Logged-in users
 router.post("/", async (req, res) => {
   const reservedProducts = [];
@@ -52,30 +61,31 @@ router.post("/", async (req, res) => {
     const orderItems = [];
     let totalAmount = 0;
 
-    // Reserve stock for each product
+    // Reserve stock
     for (const [productId, quantity] of quantities) {
       const updatedProduct = await Product.findOneAndUpdate(
-  {
-    _id: productId,
-    stock: { $gte: quantity },
-  },
-  {
-    $inc: { stock: -quantity },
-  },
-  { new: true }
-);
+        {
+          _id: productId,
+          stock: { $gte: quantity },
+        },
+        {
+          $inc: { stock: -quantity },
+        },
+        { new: true }
+      );
 
-if (!updatedProduct) {
-  const existingProduct = await Product.findById(productId);
+      if (!updatedProduct) {
+        const existingProduct = await Product.findById(productId);
 
-  if (!existingProduct) {
-    throw new Error(`Product not found: ${productId}`);
-  }
+        if (!existingProduct) {
+          throw new Error(`Product not found: ${productId}`);
+        }
 
-  throw new Error(
-    `Insufficient stock for ${existingProduct.name}. Available: ${existingProduct.stock}, Requested: ${quantity}`
-  );
-}
+        throw new Error(
+          `Insufficient stock for ${existingProduct.name}. Available: ${existingProduct.stock}, Requested: ${quantity}`
+        );
+      }
+
       reservedProducts.push({
         productId,
         quantity,
@@ -98,7 +108,6 @@ if (!updatedProduct) {
       totalAmount,
     });
 
-    // Order saved successfully; do not restore reserved stock.
     reservedProducts.length = 0;
 
     return res.status(201).json({
@@ -107,17 +116,14 @@ if (!updatedProduct) {
     });
 
   } catch (error) {
-    // Restore stock if order creation fails
+    // Restore reserved stock if checkout fails
     for (const item of reservedProducts) {
       try {
         await Product.findByIdAndUpdate(item.productId, {
           $inc: { stock: item.quantity },
         });
       } catch (rollbackError) {
-        console.error(
-          "Stock restoration failed:",
-          rollbackError
-        );
+        console.error("Stock restoration failed:", rollbackError);
       }
     }
 
@@ -163,7 +169,6 @@ router.get("/admin/all", admin, async (req, res) => {
 });
 
 // UPDATE ORDER STATUS — ADMIN ONLY
-
 router.patch("/:id/status", admin, async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -188,6 +193,36 @@ router.patch("/:id/status", admin, async (req, res) => {
       });
     }
 
+    // Find current order
+    const currentOrder = await Order.findById(req.params.id);
+
+    if (!currentOrder) {
+      return res.status(404).json({
+        message: "Order not found",
+      });
+    }
+
+    // Repeated cancellation must never restore stock again
+    if (
+      status === "Cancelled" &&
+      currentOrder.status === "Cancelled"
+    ) {
+      await currentOrder.populate("user", "name email");
+      await currentOrder.populate("items.product");
+
+      return res.status(200).json({
+        message: "Order was already cancelled. Stock was not restored again.",
+        order: currentOrder,
+      });
+    }
+
+    // Validate status transition
+    if (!allowedTransitions[currentOrder.status].includes(status)) {
+      return res.status(400).json({
+        message: `Cannot change order status from ${currentOrder.status} to ${status}`,
+      });
+    }
+
     let order;
 
     // CANCEL ORDER USING A MONGODB TRANSACTION
@@ -198,15 +233,15 @@ router.patch("/:id/status", admin, async (req, res) => {
 
       try {
         await session.withTransaction(async () => {
-          // Reset these values if the transaction is retried.
+          // Reset values if transaction is retried
           order = null;
           outcome = "updated";
 
-          // Only one cancellation can change the order status.
+          // Change status only if it has not changed meanwhile
           const cancelledOrder = await Order.findOneAndUpdate(
             {
               _id: req.params.id,
-              status: { $ne: "Cancelled" },
+              status: currentOrder.status,
             },
             {
               $set: { status: "Cancelled" },
@@ -218,7 +253,7 @@ router.patch("/:id/status", admin, async (req, res) => {
             }
           );
 
-          // Check whether the order was already cancelled.
+          // Handle concurrent order updates
           if (!cancelledOrder) {
             const existingOrder = await Order.findById(
               req.params.id
@@ -230,13 +265,19 @@ router.patch("/:id/status", admin, async (req, res) => {
             }
 
             order = existingOrder;
-            outcome = "alreadyCancelled";
+
+            if (existingOrder.status === "Cancelled") {
+              outcome = "alreadyCancelled";
+            } else {
+              outcome = "conflict";
+            }
+
             return;
           }
 
           order = cancelledOrder;
 
-          // Restore every product's stock inside this transaction.
+          // Restore product stock inside the transaction
           for (const item of order.items) {
             const stockResult = await Product.updateOne(
               {
@@ -259,6 +300,7 @@ router.patch("/:id/status", admin, async (req, res) => {
             }
           }
         });
+
       } finally {
         await session.endSession();
       }
@@ -269,14 +311,28 @@ router.patch("/:id/status", admin, async (req, res) => {
         });
       }
 
+      if (outcome === "conflict") {
+        return res.status(409).json({
+          message: "Order status changed. Please refresh and try again.",
+          currentStatus: order.status,
+        });
+      }
+
+      if (outcome === "alreadyCancelled") {
+        await order.populate("user", "name email");
+        await order.populate("items.product");
+
+        return res.status(200).json({
+          message: "Order was already cancelled. Stock was not restored again.",
+          order,
+        });
+      }
+
       await order.populate("user", "name email");
       await order.populate("items.product");
 
       return res.status(200).json({
-        message:
-          outcome === "alreadyCancelled"
-            ? "Order was already cancelled. Stock was not restored again."
-            : "Order cancelled and stock restored successfully.",
+        message: "Order cancelled and stock restored successfully.",
         order,
       });
     }
@@ -285,7 +341,7 @@ router.patch("/:id/status", admin, async (req, res) => {
     order = await Order.findOneAndUpdate(
       {
         _id: req.params.id,
-        status: { $ne: "Cancelled" },
+        status: currentOrder.status,
       },
       {
         $set: { status },
@@ -305,8 +361,9 @@ router.patch("/:id/status", admin, async (req, res) => {
         });
       }
 
-      return res.status(400).json({
-        message: "A cancelled order cannot be changed",
+      return res.status(409).json({
+        message: "Order status changed. Please refresh and try again.",
+        currentStatus: existingOrder.status,
       });
     }
 
@@ -326,7 +383,6 @@ router.patch("/:id/status", admin, async (req, res) => {
     });
   }
 });
-
 
 // GET ONE ORDER — OWNER OR ADMIN
 router.get("/:id", async (req, res) => {
