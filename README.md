@@ -16,8 +16,8 @@ ShopEasy is a full-stack online shopping app. Visitors can browse products, add 
 
 | Role | Email | Password |
 |---|---|---|
-| User | `user@example.com` | `your-password` |
-| Admin | `admin@example.com` | `your-password` |
+| Admin | shagun@gmail.com | Prisha@2022 |
+| User | prisha@gmail.com | Prisha@2022 |
 
 ## Features
 
@@ -89,7 +89,7 @@ npm install
 Create a file named `backend/.env`:
 
 ```
-MONGO_URI=your_mongodb_atlas_connection_string
+MONGO_URI=mongodb://nichant:Y1lZrcFnuvuMG7ro@ac-51zlk2v-shard-00-00.qpn9nb9.mongodb.net:27017,ac-51zlk2v-shard-00-01.qpn9nb9.mongodb.net:27017,ac-51zlk2v-shard-00-02.qpn9nb9.mongodb.net:27017/ShopEasyDB?authSource=admin&replicaSet=atlas-ihwg7g-shard-0&tls=true
 JWT_SECRET=any_long_random_text
 PORT=5000
 ```
