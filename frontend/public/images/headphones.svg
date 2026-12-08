@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400" role="img" aria-label="Wireless Headphones">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0e7ff"/><stop offset="1" stop-color="#c7d2fe"/></linearGradient>
+    <linearGradient id="cup" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f46e5"/><stop offset="1" stop-color="#312e81"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" rx="28" fill="url(#bg)"/>
+  <ellipse cx="200" cy="350" rx="120" ry="14" fill="#312e81" opacity="0.15"/>
+  <path d="M95 235 V190 a105 105 0 0 1 210 0 V235" fill="none" stroke="#1e1b4b" stroke-width="22" stroke-linecap="round"/>
+  <path d="M95 235 V190 a105 105 0 0 1 210 0 V235" fill="none" stroke="#6366f1" stroke-width="8" stroke-linecap="round" opacity="0.6"/>
+  <rect x="62" y="205" width="62" height="118" rx="30" fill="url(#cup)"/>
+  <rect x="276" y="205" width="62" height="118" rx="30" fill="url(#cup)"/>
+  <rect x="104" y="220" width="30" height="88" rx="15" fill="#1e1b4b"/>
+  <rect x="266" y="220" width="30" height="88" rx="15" fill="#1e1b4b"/>
+  <circle cx="86" cy="264" r="10" fill="#a5b4fc"/>
+  <circle cx="314" cy="264" r="10" fill="#a5b4fc"/>
+  <path d="M170 150 q30 -22 60 0" fill="none" stroke="#a5b4fc" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+</svg>

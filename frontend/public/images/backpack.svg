@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400" role="img" aria-label="Backpack">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fef3c7"/><stop offset="1" stop-color="#fde68a"/></linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d9488"/><stop offset="1" stop-color="#115e59"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" rx="28" fill="url(#bg)"/>
+  <ellipse cx="200" cy="360" rx="110" ry="12" fill="#78350f" opacity="0.18"/>
+  <!-- handle -->
+  <path d="M165 82 V62 a35 28 0 0 1 70 0 V82" fill="none" stroke="#134e4a" stroke-width="12" stroke-linecap="round"/>
+  <!-- main body -->
+  <path d="M120 110 C120 86 150 76 200 76 C250 76 280 86 280 110 V330 a24 24 0 0 1 -24 24 H144 a24 24 0 0 1 -24 -24 Z" fill="url(#body)"/>
+  <!-- side pockets -->
+  <rect x="96" y="238" width="30" height="86" rx="12" fill="#115e59"/>
+  <rect x="274" y="238" width="30" height="86" rx="12" fill="#115e59"/>
+  <!-- top zip -->
+  <path d="M132 126 C160 116 240 116 268 126" fill="none" stroke="#042f2e" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="268" cy="126" r="7" fill="#fbbf24"/>
+  <!-- front pocket -->
+  <path d="M146 214 H254 a12 12 0 0 1 12 12 V320 a14 14 0 0 1 -14 14 H148 a14 14 0 0 1 -14 -14 V226 a12 12 0 0 1 12 -12 Z" fill="#14b8a6"/>
+  <path d="M146 214 H254 a12 12 0 0 1 12 12 V250 H134 V226 a12 12 0 0 1 12 -12 Z" fill="#0f766e"/>
+  <path d="M150 270 H250" stroke="#042f2e" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="250" cy="270" r="7" fill="#fbbf24"/>
+  <!-- label -->
+  <rect x="180" y="296" width="40" height="22" rx="5" fill="#fbbf24"/>
+</svg>

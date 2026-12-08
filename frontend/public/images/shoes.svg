@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400" role="img" aria-label="Running Shoes">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffedd5"/><stop offset="1" stop-color="#fed7aa"/></linearGradient>
+    <linearGradient id="upper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f97316"/><stop offset="1" stop-color="#c2410c"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" rx="28" fill="url(#bg)"/>
+  <ellipse cx="205" cy="318" rx="150" ry="12" fill="#7c2d12" opacity="0.18"/>
+  <!-- upper -->
+  <path d="M52 262 C52 220 70 196 104 190 L128 128 C132 114 150 108 162 118 L190 156 C214 176 256 180 296 196 C340 212 358 236 358 262 Z" fill="url(#upper)"/>
+  <!-- heel patch -->
+  <path d="M52 262 C52 224 66 204 92 194 L112 200 C96 216 92 238 96 262 Z" fill="#7c2d12" opacity="0.55"/>
+  <!-- collar opening -->
+  <path d="M128 128 C140 120 152 122 160 130 L150 164 C140 168 126 164 118 156 Z" fill="#431407"/>
+  <!-- laces -->
+  <g stroke="#fff7ed" stroke-width="7" stroke-linecap="round">
+    <line x1="170" y1="150" x2="188" y2="166"/><line x1="186" y1="162" x2="206" y2="176"/>
+    <line x1="204" y1="172" x2="226" y2="184"/><line x1="224" y1="181" x2="248" y2="190"/>
+  </g>
+  <!-- swoosh -->
+  <path d="M130 238 C176 244 236 226 290 210" fill="none" stroke="#fff7ed" stroke-width="10" stroke-linecap="round" opacity="0.9"/>
+  <!-- midsole -->
+  <path d="M44 262 H366 C368 288 350 304 326 304 H88 C62 304 44 288 44 262 Z" fill="#fff7ed"/>
+  <path d="M44 262 H366" stroke="#fdba74" stroke-width="5"/>
+  <!-- outsole -->
+  <path d="M70 296 H346 C340 306 330 310 320 310 H96 C84 310 76 304 70 296 Z" fill="#431407"/>
+</svg>
