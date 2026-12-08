@@ -20,7 +20,7 @@ const seedProducts = async () => {
         {
           name: "Wireless Headphones",
           price: 1999,
-          image: "https://placehold.co/300x300?text=Headphones",
+          image: "/images/headphones.svg",
           category: "Electronics",
           description: "Wireless Bluetooth headphones",
           stock: 10,
@@ -29,7 +29,7 @@ const seedProducts = async () => {
         {
           name: "Smart Watch",
           price: 2499,
-          image: "https://placehold.co/300x300?text=Smart+Watch",
+          image: "/images/smartwatch.svg",
           category: "Electronics",
           description: "Smart watch with fitness tracking",
           stock: 10,
@@ -38,7 +38,7 @@ const seedProducts = async () => {
         {
           name: "Running Shoes",
           price: 1799,
-          image: "https://placehold.co/300x300?text=Shoes",
+          image: "/images/shoes.svg",
           category: "Fashion",
           description: "Comfortable running shoes",
           stock: 10,
@@ -47,7 +47,7 @@ const seedProducts = async () => {
         {
           name: "Backpack",
           price: 1299,
-          image: "https://placehold.co/300x300?text=Backpack",
+          image: "/images/backpack.svg",
           category: "Accessories",
           description: "Everyday travel backpack",
           stock: 10,
